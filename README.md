@@ -62,7 +62,7 @@ minyou-t-forum/                 總覽用的 repo，把下面兩支掛在一起�
 所有對後端的請求都走 `js/api.js`。它處理兩種情況：
 
 - **401：憑證失效了。** 在目前的畫面上蓋一層重新登入的視窗。登入成功後，用同樣的內容把剛才的請求再送一次。使用者正在寫的文章不會因為登入過期而不見。同時有好幾個請求撞到時只跳一次視窗。
-  - 只有登入回來的是**同一個人**（email 一樣）才會重送（`js/main.js` 的 `askToSignInAgain`）。在共用的裝置上換了另一個人登入，剛才畫面上的內容是前一個人的，不能用新的身分送出去：那些請求直接放棄，整個畫面照新的帳號重畫，最上面說明「你登入的是另一個帳號」（可能只是在 Google 的選單上點錯帳號）。這是在本機用瀏覽器模擬兩種情況確認過的：換人時草稿沒有被發出去、畫面換成新的帳號；同一個人時剛才那篇照常發出。
+  - 只有登入回來的是**同一個人**（email 一樣）才會重送（`js/main.js` 的 `askToSignInAgain`）。在共用的裝置上換了另一個人登入，剛才畫面上的內容是前一個人的，不能用新的身分送出去：那些請求直接放棄，整個畫面照新的帳號重畫，最上面說明「你登入的是另一個帳號」（可能只是在 Google 的選單上點錯帳號）。
 - **403，而且代碼是 `unregistered`、`pending`、`disabled`：帳號狀態變了**（例如剛被停用）。重新確認一次狀態，換到對應的畫面。
 
 ### 畫面上的鎖只是顯示效果
@@ -293,7 +293,7 @@ If the backend can't be reached at start-up, the user is not signed out: being u
 Every request to the backend goes through `js/api.js`, which handles two cases:
 
 - **401: the token is no longer valid.** A sign-in dialog is laid over the current screen. After a successful sign-in, the same request is sent again with the same content. A post being written is not lost because the session expired. When several requests hit this at once, only one dialog appears.
-  - The request is sent again only if the **same person** signed back in (the same email; `askToSignInAgain` in `js/main.js`). If a different person signs in on a shared device, what is on the screen belongs to the previous person and must not be sent under the new identity: those requests are dropped and the whole screen is redrawn for the new account, with a note at the top saying a different account signed in (it may just be a slip in Google's account chooser). Both cases were checked locally by simulating them in a browser: when the person changed, the draft was not posted and the screen switched to the new account; when it was the same person, the post went out as before.
+  - The request is sent again only if the **same person** signed back in (the same email; `askToSignInAgain` in `js/main.js`). If a different person signs in on a shared device, what is on the screen belongs to the previous person and must not be sent under the new identity: those requests are dropped and the whole screen is redrawn for the new account, with a note at the top saying a different account signed in (it may just be a slip in Google's account chooser).
 - **403 with the code `unregistered`, `pending` or `disabled`: the account's state changed** (for example, it was just disabled). The state is checked again and the matching screen is shown.
 
 ### Locks in the Page Are Only Cosmetic
