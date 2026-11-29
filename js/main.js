@@ -35,7 +35,7 @@ import {
   registerScreen,
   unreachableScreen,
 } from "./screens.js";
-import { clearSession, getAccount, getToken, isStaff, setAccount } from "./session.js";
+import { clearSession, getAccount, getToken, isStaff, setAccount, watchOtherTabs } from "./session.js";
 import { el, fill, showLoading } from "./ui.js";
 
 // 還不能使用論壇的人，頁首在名字旁邊標出他現在的狀態。
@@ -152,6 +152,8 @@ function renderAccountBox() {
 // 用到一半登入憑證失效（太久沒用、或被登出）時，api.js 會呼叫這裡。
 // 同時有好幾個請求撞到時只跳一次視窗，大家等同一個結果。
 let reauthInFlight = null;
+// 重新登入的視窗開著時，用這個把它收掉（別的分頁已經登出或換了帳號）：剛才的請求不再送出，也不登出。
+let abandonReauth = null;
 
 function reauthenticate() {
   if (!reauthInFlight) {
@@ -176,6 +178,7 @@ function askToSignInAgain() {
     const buttonBox = el("div", { class: "google-button" });
     const error = el("p", { class: "form-error", role: "alert" });
     let newAccount = null;
+    let abandoned = false;
     const dialog = el(
       "dialog",
       { class: "dialog" },
@@ -188,9 +191,16 @@ function askToSignInAgain() {
         el("button", { class: "button", type: "button", text: "登出", onClick: () => dialog.close() }),
       ),
     );
+    abandonReauth = () => {
+      abandoned = true;
+      dialog.close();
+    };
     dialog.addEventListener("close", () => {
       dialog.remove();
-      if (!newAccount) {
+      abandonReauth = null;
+      if (abandoned) {
+        resolve(false);
+      } else if (!newAccount) {
         signOut();
         resolve(false);
       } else if (newAccount.email !== previousEmail) {
@@ -282,7 +292,35 @@ function render() {
   location.replace(DEFAULT_ROUTE);
 }
 
+/**
+ * 別的分頁登出或換了帳號：這個分頁跟著換，畫面上還沒送出的內容不送。
+ * 正在開著的重新登入視窗也關掉，它要問的人已經不是現在登入的這一位。
+ */
+function followOtherTab(change) {
+  abandonReauth?.();
+  // 其他確認視窗（例如「確定要刪除嗎」）當成按了取消。
+  document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
+  if (change === "signed_out") {
+    clearRoute();
+    showLogin("你在另一個分頁登出了。");
+    return;
+  }
+  // 不停在前一個人看的畫面（例如後台）。直接換成預設的畫面，不經過轉址：
+  // 轉址會再換一次畫面，把下面的說明蓋掉。
+  history.replaceState(null, "", DEFAULT_ROUTE);
+  start().then(() => {
+    view.prepend(
+      el("p", {
+        class: "save-message save-message-error",
+        role: "alert",
+        text: "另一個分頁換了登入的帳號，這個分頁也跟著換了。前一個帳號還沒送出的內容沒有送出。",
+      }),
+    );
+  });
+}
+
 setAuthHandlers({ reauthenticate, blocked: recheck });
+watchOtherTabs(followOtherTab);
 window.addEventListener("hashchange", render);
 start();
 

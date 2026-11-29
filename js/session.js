@@ -48,6 +48,29 @@ export function clearSession() {
   }
 }
 
+/**
+ * 別的分頁登出或換了帳號時通知這個分頁。onChange 收到 "signed_out" 或 "switched"。
+ *
+ * 同一個網站的分頁共用 localStorage，但各自記著自己讀到的憑證與帳號。別的分頁改了
+ * localStorage 時，瀏覽器會在其他分頁觸發 storage 事件（改的那個分頁自己不會收到）。
+ * 不跟著更新的話，這個分頁會繼續用前一個人的身分顯示畫面、送出還沒送的內容。
+ * 同一個人只是重新登入（憑證換了），只換憑證，不用通知。
+ */
+export function watchOtherTabs(onChange) {
+  window.addEventListener("storage", (event) => {
+    if (event.key !== STORAGE_KEY && event.key !== null) return; // null：整個 localStorage 被清掉
+    const previous = stored;
+    stored = readStored();
+    if (!stored) {
+      account = null;
+      if (previous) onChange("signed_out");
+    } else if (!previous || stored.email !== previous.email) {
+      account = null;
+      onChange("switched");
+    }
+  });
+}
+
 export function setAccount(next) {
   account = next;
 }
